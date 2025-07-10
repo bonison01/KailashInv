@@ -190,9 +190,27 @@ const SavedInvoices = () => {
             margin: [10, 10, 10, 10],
             filename: `Invoice-${selectedInvoice.invoiceNumber}.pdf`,
             image: { type: "jpeg", quality: 0.98 },
-            html2canvas: { scale: 2, useCORS: true, logging: false },
-            jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-            pagebreak: { mode: ['css', 'legacy'] },
+            html2canvas: { 
+              scale: 2, 
+              useCORS: true, 
+              logging: false,
+              height: window.innerHeight,
+              width: window.innerWidth,
+              scrollX: 0,
+              scrollY: 0
+            },
+            jsPDF: { 
+              unit: "mm", 
+              format: "a4", 
+              orientation: "portrait",
+              compress: true
+            },
+            pagebreak: { 
+              mode: ['avoid-all', 'css', 'legacy'],
+              before: '.page-break-before',
+              after: '.page-break-after',
+              avoid: ['tr', 'td', 'th', 'img']
+            },
           })
           .from(hiddenInvoiceRef.current)
           .save();
@@ -321,22 +339,233 @@ const SavedInvoices = () => {
             left: "-9999px",
             top: "-9999px",
             width: "210mm",
+            minHeight: "297mm",
             backgroundColor: "white",
             padding: "10mm",
             boxSizing: "border-box",
+            fontFamily: "Arial, sans-serif",
+            fontSize: "12px",
+            lineHeight: "1.4",
+            color: "#000000",
+            overflow: "visible",
+            pageBreakInside: "auto",
           }}
         >
-          <div ref={hiddenInvoiceRef}>
+          <div 
+            ref={hiddenInvoiceRef}
+            style={{
+              width: "100%",
+              minHeight: "100%",
+              backgroundColor: "white",
+              position: "relative",
+              pageBreakInside: "auto",
+            }}
+          >
             {selectedInvoice && (
-              <InvoicePreview
-                invoice={selectedInvoice}
-                businessName={businessName}
-                businessAddress={businessAddress}
-                businessPhone={businessPhone}
-                sealUrl={sealUrl}
-                signatureUrl={signatureUrl}
-                isPrint={true}
-              />
+              <div style={{
+                backgroundColor: "white",
+                padding: "6mm",
+                border: "1px solid #e5e7eb",
+                borderRadius: "8px",
+                fontFamily: "Arial, sans-serif",
+                fontSize: "12px",
+                lineHeight: "1.4",
+                color: "#000000",
+                pageBreakInside: "auto",
+              }}>
+                {/* Header */}
+                <div style={{ borderBottom: "1px solid #e5e7eb", paddingBottom: "6mm", marginBottom: "6mm" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                    <div>
+                      <h1 style={{ fontSize: "24px", fontWeight: "bold", color: "#111827", margin: "0", marginBottom: "4px" }}>INVOICE</h1>
+                      <p style={{ color: "#6b7280", margin: "0" }}>#{selectedInvoice.invoiceNumber}</p>
+                    </div>
+                    <div style={{ textAlign: "right" }}>
+                      <div style={{ fontSize: "18px", fontWeight: "600", marginBottom: "4px" }}>{businessName}</div>
+                      {businessAddress && (
+                        <div style={{ fontSize: "12px", color: "#6b7280", marginTop: "4px", whiteSpace: "pre-line" }}>{businessAddress}</div>
+                      )}
+                      {businessPhone && (
+                        <div style={{ fontSize: "12px", color: "#6b7280" }}>{businessPhone}</div>
+                      )}
+                      <div style={{ fontSize: "12px", color: "#6b7280", marginTop: "8px" }}>Date: {selectedInvoice.date}</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Customer Info */}
+                {selectedInvoice.customer && (
+                  <div style={{ borderBottom: "1px solid #e5e7eb", paddingBottom: "6mm", marginBottom: "6mm" }}>
+                    <h3 style={{ fontWeight: "600", marginBottom: "8px", margin: "0 0 8px 0" }}>Bill To:</h3>
+                    <div style={{ fontSize: "12px" }}>
+                      <div style={{ fontWeight: "500", marginBottom: "2px" }}>{selectedInvoice.customer.name}</div>
+                      <div style={{ marginBottom: "2px" }}>{selectedInvoice.customer.email}</div>
+                      {selectedInvoice.customer.address && (
+                        <div style={{ marginTop: "4px", whiteSpace: "pre-line" }}>{selectedInvoice.customer.address}</div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Items Table */}
+                {selectedInvoice.items.length > 0 && (
+                  <div style={{ marginBottom: "6mm", pageBreakInside: "auto" }}>
+                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "11px" }}>
+                      <thead>
+                        <tr style={{ backgroundColor: "#f9fafb" }}>
+                          <th style={{ border: "1px solid #e5e7eb", padding: "8px 4px", textAlign: "left", fontSize: "10px" }}>SL No.</th>
+                          <th style={{ border: "1px solid #e5e7eb", padding: "8px 4px", textAlign: "left", fontSize: "10px" }}>Date</th>
+                          <th style={{ border: "1px solid #e5e7eb", padding: "8px 4px", textAlign: "left", fontSize: "10px" }}>Order ID</th>
+                          <th style={{ border: "1px solid #e5e7eb", padding: "8px 4px", textAlign: "left", fontSize: "10px" }}>Description</th>
+                          <th style={{ border: "1px solid #e5e7eb", padding: "8px 4px", textAlign: "left", fontSize: "10px" }}>Qty</th>
+                          <th style={{ border: "1px solid #e5e7eb", padding: "8px 4px", textAlign: "left", fontSize: "10px" }}>Unit Price</th>
+                          <th style={{ border: "1px solid #e5e7eb", padding: "8px 4px", textAlign: "right", fontSize: "10px" }}>Amount</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {selectedInvoice.items.map((item, index) => (
+                          <tr key={item.id} style={{ pageBreakInside: "avoid" }}>
+                            <td style={{ border: "1px solid #e5e7eb", padding: "6px 4px", fontSize: "10px" }}>{index + 1}</td>
+                            <td style={{ border: "1px solid #e5e7eb", padding: "6px 4px", fontSize: "10px" }}>{item.date}</td>
+                            <td style={{ border: "1px solid #e5e7eb", padding: "6px 4px", fontSize: "10px" }}>{item.orderId}</td>
+                            <td style={{ border: "1px solid #e5e7eb", padding: "6px 4px", fontSize: "10px" }}>{item.description}</td>
+                            <td style={{ border: "1px solid #e5e7eb", padding: "6px 4px", fontSize: "10px" }}>{item.quantity}</td>
+                            <td style={{ border: "1px solid #e5e7eb", padding: "6px 4px", fontSize: "10px" }}>
+                              <span style={{ display: "inline-flex", alignItems: "baseline" }}>
+                                ₹<span style={{ marginLeft: "2px" }}>{item.unitPrice.toFixed(2)}</span>
+                              </span>
+                            </td>
+                            <td style={{ border: "1px solid #e5e7eb", padding: "6px 4px", fontSize: "10px", textAlign: "right" }}>
+                              <span style={{ display: "inline-flex", alignItems: "baseline", justifyContent: "flex-end" }}>
+                                ₹<span style={{ marginLeft: "2px" }}>{(item.quantity * item.unitPrice).toFixed(2)}</span>
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                {/* Totals */}
+                <div style={{ borderTop: "1px solid #e5e7eb", paddingTop: "6mm", marginBottom: "6mm" }}>
+                  <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                    <div style={{ width: "250px" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px" }}>
+                        <span>Subtotal:</span>
+                        <span style={{ display: "inline-flex", alignItems: "baseline" }}>
+                          ₹<span style={{ marginLeft: "2px" }}>{selectedInvoice.subtotal.toFixed(2)}</span>
+                        </span>
+                      </div>
+                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px" }}>
+                        <span>Tax ({selectedInvoice.taxRate}%):</span>
+                        <span style={{ display: "inline-flex", alignItems: "baseline" }}>
+                          ₹<span style={{ marginLeft: "2px" }}>{selectedInvoice.taxAmount.toFixed(2)}</span>
+                        </span>
+                      </div>
+                      {selectedInvoice.discountAmount > 0 && (
+                        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px" }}>
+                          <span>Discount:</span>
+                          <span style={{ display: "inline-flex", alignItems: "baseline" }}>
+                            -₹<span style={{ marginLeft: "2px" }}>{selectedInvoice.discountAmount.toFixed(2)}</span>
+                          </span>
+                        </div>
+                      )}
+                      <div style={{ display: "flex", justifyContent: "space-between", fontWeight: "bold", fontSize: "16px", borderTop: "1px solid #e5e7eb", paddingTop: "8px" }}>
+                        <span>Total:</span>
+                        <span style={{ display: "inline-flex", alignItems: "baseline" }}>
+                          ₹<span style={{ marginLeft: "2px" }}>{selectedInvoice.total.toFixed(2)}</span>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Footer */}
+                <div style={{ borderTop: "1px solid #e5e7eb", paddingTop: "6mm", position: "relative", pageBreakInside: "avoid" }}>
+                  {/* Seal */}
+                  {sealUrl && (
+                    <div style={{ 
+                      position: "absolute", 
+                      top: "-50px", 
+                      left: "50%", 
+                      transform: "translateX(-50%)", 
+                      zIndex: "50",
+                      width: "200px",
+                      height: "200px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center"
+                    }}>
+                      <img
+                        src={sealUrl}
+                        alt="Business Seal"
+                        style={{ 
+                          width: "200px", 
+                          height: "200px", 
+                          objectFit: "contain",
+                          opacity: "0.9"
+                        }}
+                      />
+                    </div>
+                  )}
+
+                  {/* Main Content */}
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", position: "relative", zIndex: "10" }}>
+                    {/* Left Column */}
+                    <div style={{ flex: "1", marginRight: "32px" }}>
+                      {selectedInvoice.paymentInstructions && (
+                        <div style={{ marginBottom: "16px" }}>
+                          <h4 style={{ fontWeight: "600", marginBottom: "8px", margin: "0 0 8px 0" }}>Payment Instructions:</h4>
+                          <p style={{ fontSize: "12px", color: "#6b7280", whiteSpace: "pre-line", margin: "0" }}>{selectedInvoice.paymentInstructions}</p>
+                        </div>
+                      )}
+
+                      <div style={{ marginBottom: "16px" }}>
+                        <h4 style={{ fontWeight: "600", marginBottom: "4px", margin: "0 0 4px 0" }}>Payment UPI:</h4>
+                        <p style={{ fontSize: "12px", color: "#374151", margin: "0" }}>nilakumar888-1@oksbi</p>
+                      </div>
+
+                      <div>
+                        <h4 style={{ fontWeight: "600", marginBottom: "4px", margin: "0 0 4px 0" }}>Bank Details:</h4>
+                        <p style={{ fontSize: "12px", color: "#374151", whiteSpace: "pre-line", margin: "0" }}>
+                          JUSTMATENG SERVICE PRIVATE LIMITED{"\n"}A/C No: 43261950171{"\n"}IFSC: SBIN0005320
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Right Column - Signature */}
+                    {signatureUrl && (
+                      <div style={{ width: "250px", textAlign: "center", position: "relative" }}>
+                        <div style={{ position: "relative", height: "160px", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+                          <img
+                            src={signatureUrl}
+                            alt="Signature"
+                            style={{ 
+                              position: "absolute", 
+                              top: "0", 
+                              left: "50%", 
+                              transform: "translateX(-50%)", 
+                              objectFit: "contain", 
+                              width: "200px", 
+                              height: "130px", 
+                              opacity: "0.9" 
+                            }}
+                          />
+                          <p style={{ fontSize: "10px", color: "#6b7280", zIndex: "10", margin: "0" }}>Authorized Signature</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Thank You Note */}
+                  {selectedInvoice.thankYouNote && (
+                    <div style={{ marginTop: "24px" }}>
+                      <p style={{ fontSize: "12px", color: "#6b7280", whiteSpace: "pre-line", margin: "0" }}>{selectedInvoice.thankYouNote}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
             )}
           </div>
         </div>
