@@ -69,8 +69,21 @@ const InvoicePreview = ({
               <div className="text-sm">
                 <div className="font-medium">{invoice.customer.name}</div>
                 <div>{invoice.customer.email}</div>
+                {invoice.customer.phone && (
+                  <div>{invoice.customer.phone}</div>
+                )}
                 {invoice.customer.address && (
                   <div className="mt-1 whitespace-pre-line">{invoice.customer.address}</div>
+                )}
+                {/* Custom Fields */}
+                {invoice.customer.custom_fields && Object.keys(invoice.customer.custom_fields).length > 0 && (
+                  <div className="mt-2 space-y-1">
+                    {Object.entries(invoice.customer.custom_fields).map(([key, value]) => (
+                      <div key={key} className="text-gray-600">
+                        <span className="font-medium capitalize">{key.replace(/_/g, ' ')}:</span> {value}
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
             </div>
