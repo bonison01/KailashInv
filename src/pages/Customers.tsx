@@ -10,9 +10,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/hooks/use-toast";
-import { ArrowLeft, Plus, Edit, Trash2, Users } from "lucide-react";
+import { ArrowLeft, Plus, Edit, Trash2, Users, Settings } from "lucide-react";
 import Navbar from "@/components/Navbar";
+import CustomFieldManager from "@/components/CustomFieldManager";
+import DynamicCustomerForm from "@/components/DynamicCustomerForm";
 
 interface Customer {
   id: string;
@@ -20,6 +23,16 @@ interface Customer {
   email: string;
   address: string;
   phone?: string;
+  custom_fields?: Record<string, any>;
+}
+
+interface CustomField {
+  id: string;
+  field_name: string;
+  field_type: string;
+  field_label: string;
+  is_required: boolean;
+  display_order: number;
 }
 
 const Customers = () => {
@@ -32,9 +45,11 @@ const Customers = () => {
     name: "",
     email: "",
     address: "",
-    phone: ""
+    phone: "",
+    custom_fields: {} as Record<string, any>
   });
   const [isLoading, setIsLoading] = useState(false);
+  const [customFields, setCustomFields] = useState<CustomField[]>([]);
 
   useEffect(() => {
     if (user) {
@@ -59,7 +74,10 @@ const Customers = () => {
         variant: "destructive",
       });
     } else {
-      setCustomers(data || []);
+      setCustomers((data || []).map(customer => ({
+        ...customer,
+        custom_fields: customer.custom_fields as Record<string, any> || {}
+      })));
     }
   };
 
@@ -88,7 +106,8 @@ const Customers = () => {
             name: formData.name,
             email: formData.email,
             address: formData.address,
-            phone: formData.phone
+            phone: formData.phone,
+            custom_fields: formData.custom_fields
           })
           .eq('id', editingCustomer.id);
 
@@ -107,7 +126,8 @@ const Customers = () => {
             name: formData.name,
             email: formData.email,
             address: formData.address,
-            phone: formData.phone
+            phone: formData.phone,
+            custom_fields: formData.custom_fields
           });
 
         if (error) throw error;
@@ -138,7 +158,8 @@ const Customers = () => {
       name: customer.name,
       email: customer.email,
       address: customer.address,
-      phone: customer.phone || ""
+      phone: customer.phone || "",
+      custom_fields: customer.custom_fields || {}
     });
     setIsDialogOpen(true);
   };
@@ -169,7 +190,7 @@ const Customers = () => {
   };
 
   const resetForm = () => {
-    setFormData({ name: "", email: "", address: "", phone: "" });
+    setFormData({ name: "", email: "", address: "", phone: "", custom_fields: {} });
     setEditingCustomer(null);
     setIsDialogOpen(false);
   };
@@ -177,7 +198,7 @@ const Customers = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-purple-50">
       <Navbar />
-      <div className="container mx-auto px-4 py-8">
+        <div className="container mx-auto px-4 py-8">
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-4">
             <Button onClick={() => navigate('/')} variant="outline" size="sm">
@@ -188,7 +209,7 @@ const Customers = () => {
               <h1 className="text-3xl font-bold bg-gradient-to-r from-green-600 to-purple-600 bg-clip-text text-transparent">
                 Customer Management
               </h1>
-              <p className="text-gray-600">Manage your customer database</p>
+              <p className="text-gray-600">Manage your customer database and custom fields</p>
             </div>
           </div>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -214,46 +235,12 @@ const Customers = () => {
                 </DialogDescription>
               </DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <Label htmlFor="name">Customer Name *</Label>
-                  <Input
-                    id="name"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="Enter customer name"
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="email">Email Address *</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="Enter email address"
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="phone">Phone Number</Label>
-                  <Input
-                    id="phone"
-                    value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    placeholder="Enter phone number"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="address">Address</Label>
-                  <Textarea
-                    id="address"
-                    value={formData.address}
-                    onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                    placeholder="Enter customer address"
-                    rows={3}
-                  />
-                </div>
+                <DynamicCustomerForm
+                  customFields={customFields}
+                  formData={formData}
+                  onChange={setFormData}
+                  editingCustomer={editingCustomer}
+                />
                 <div className="flex justify-end gap-2">
                   <Button type="button" variant="outline" onClick={resetForm}>
                     Cancel
@@ -271,16 +258,29 @@ const Customers = () => {
           </Dialog>
         </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Users className="w-5 h-5" />
-              Customer List
-            </CardTitle>
-            <CardDescription>
-              {customers.length} customer{customers.length !== 1 ? 's' : ''} in your database
-            </CardDescription>
-          </CardHeader>
+        <Tabs defaultValue="customers" className="space-y-6">
+          <TabsList>
+            <TabsTrigger value="customers">
+              <Users className="w-4 h-4 mr-2" />
+              Customers
+            </TabsTrigger>
+            <TabsTrigger value="fields">
+              <Settings className="w-4 h-4 mr-2" />
+              Custom Fields
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="customers">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Users className="w-5 h-5" />
+                  Customer List
+                </CardTitle>
+                <CardDescription>
+                  {customers.length} customer{customers.length !== 1 ? 's' : ''} in your database
+                </CardDescription>
+              </CardHeader>
           <CardContent>
             {customers.length === 0 ? (
               <div className="text-center py-12">
@@ -296,13 +296,16 @@ const Customers = () => {
                 </Button>
               </div>
             ) : (
-              <Table>
+                  <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead>Phone</TableHead>
                     <TableHead>Address</TableHead>
+                    {customFields.slice(0, 2).map((field) => (
+                      <TableHead key={field.id}>{field.field_label}</TableHead>
+                    ))}
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -313,6 +316,11 @@ const Customers = () => {
                       <TableCell>{customer.email}</TableCell>
                       <TableCell>{customer.phone || 'No phone provided'}</TableCell>
                       <TableCell className="max-w-xs truncate">{customer.address || 'No address provided'}</TableCell>
+                      {customFields.slice(0, 2).map((field) => (
+                        <TableCell key={field.id} className="max-w-xs truncate">
+                          {customer.custom_fields?.[field.field_name] || '-'}
+                        </TableCell>
+                      ))}
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
                           <Button
@@ -337,8 +345,14 @@ const Customers = () => {
                 </TableBody>
               </Table>
             )}
-          </CardContent>
-        </Card>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="fields">
+            <CustomFieldManager onFieldsChange={setCustomFields} />
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   );

@@ -54,7 +54,10 @@ const CustomerSelector = ({ selectedCustomer, onCustomerSelect }: CustomerSelect
     if (error) {
       console.error('Error loading customers:', error);
     } else {
-      setCustomers(data || []);
+      setCustomers((data || []).map(customer => ({
+        ...customer,
+        custom_fields: customer.custom_fields as Record<string, any> || {}
+      })));
     }
     setIsLoading(false);
   };
@@ -124,6 +127,15 @@ const CustomerSelector = ({ selectedCustomer, onCustomerSelect }: CustomerSelect
             )}
             {selectedCustomer.address && (
               <div><strong>Address:</strong> {selectedCustomer.address}</div>
+            )}
+            {selectedCustomer.custom_fields && Object.keys(selectedCustomer.custom_fields).length > 0 && (
+              <div className="border-t pt-2 mt-2">
+                {Object.entries(selectedCustomer.custom_fields).map(([key, value]) => (
+                  <div key={key} className="text-sm">
+                    <strong>{key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}:</strong> {value}
+                  </div>
+                ))}
+              </div>
             )}
           </div>
         </div>

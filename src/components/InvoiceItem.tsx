@@ -40,6 +40,7 @@ const InvoiceItem = ({ item, onUpdate, onDelete }: InvoiceItemProps) => {
           placeholder="Qty"
           value={item.quantity}
           onChange={(e) => onUpdate({ quantity: parseInt(e.target.value) || 0 })}
+          className="w-20"
         />
       </div>
       <div className="col-span-2">

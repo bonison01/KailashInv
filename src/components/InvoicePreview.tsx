@@ -3,6 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Invoice } from "@/pages/Invoices";
 import { IndianRupee } from "lucide-react";
+import BarcodeGenerator from "@/components/BarcodeGenerator";
+import { format } from "date-fns";
 
 interface InvoicePreviewProps {
   invoice: Invoice;
@@ -36,7 +38,7 @@ const InvoicePreview = ({
                 <h1 className="text-2xl font-bold text-gray-900">INVOICE</h1>
                 <p className="text-gray-600">#{invoice.invoiceNumber}</p>
               </div>
-              <div className="text-right">
+              <div className="text-right space-y-2">
                 <div className="text-lg font-semibold">{businessName}</div>
                 {businessAddress && (
                   <div className="text-sm text-gray-600 mt-1 whitespace-pre-line">{businessAddress}</div>
@@ -44,7 +46,18 @@ const InvoicePreview = ({
                 {businessPhone && (
                   <div className="text-sm text-gray-600">{businessPhone}</div>
                 )}
-                <div className="text-sm text-gray-600 mt-2">Date: {invoice.date}</div>
+                <div className="text-sm text-gray-600 mt-2">
+                  Date: {format(new Date(invoice.date), 'dd/MM/yyyy')}
+                </div>
+                <div className="mt-4">
+                  <BarcodeGenerator 
+                    value={invoice.invoiceNumber} 
+                    width={1.5} 
+                    height={60} 
+                    displayValue={true}
+                    className="mt-2"
+                  />
+                </div>
               </div>
             </div>
           </div>

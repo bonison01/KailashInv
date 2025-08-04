@@ -15,6 +15,7 @@ import CustomerSelector from "@/components/CustomerSelector";
 import InvoicePreview from "@/components/InvoicePreview";
 import BulkUploadDialog from "@/components/BulkUploadDialog";
 import ProductSelector from "@/components/ProductSelector";
+import DynamicInvoiceFields from "@/components/DynamicInvoiceFields";
 import Navbar from "@/components/Navbar";
 import { InventoryProduct } from "@/pages/Inventory";
 
@@ -34,6 +35,16 @@ export interface Customer {
   email: string;
   address: string;
   phone?: string;
+  custom_fields?: Record<string, any>;
+}
+
+interface InvoiceField {
+  id: string;
+  name: string;
+  label: string;
+  type: 'text' | 'number' | 'date';
+  value: any;
+  required?: boolean;
 }
 
 export interface Invoice {
@@ -51,6 +62,7 @@ export interface Invoice {
   total: number;
   paymentInstructions: string;
   thankYouNote: string;
+  customFields?: InvoiceField[];
 }
 
 const Invoices = () => {
@@ -79,6 +91,7 @@ const Invoices = () => {
   const [businessName, setBusinessName] = useState<string>('Your Business Name');
   const [showBulkUpload, setShowBulkUpload] = useState(false);
   const [showProductSelector, setShowProductSelector] = useState(false);
+  const [customInvoiceFields, setCustomInvoiceFields] = useState<InvoiceField[]>([]);
 
   useEffect(() => {
     calculateTotals();
@@ -531,6 +544,15 @@ const Invoices = () => {
                 </div>
               </CardContent>
             </Card>
+
+            {/* Dynamic Invoice Fields */}
+            <DynamicInvoiceFields
+              fields={customInvoiceFields}
+              onFieldsChange={(fields) => {
+                setCustomInvoiceFields(fields);
+                setInvoice(prev => ({ ...prev, customFields: fields }));
+              }}
+            />
 
             {/* Footer Notes */}
             <Card>

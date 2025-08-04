@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       business_settings: {
         Row: {
+          bank_details: string | null
           business_address: string | null
           business_email: string | null
           business_name: string
@@ -24,6 +25,7 @@ export type Database = {
           id: string
           logo_url: string | null
           payment_instructions: string | null
+          payment_upi: string | null
           seal_url: string | null
           signature_url: string | null
           thank_you_note: string | null
@@ -31,6 +33,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          bank_details?: string | null
           business_address?: string | null
           business_email?: string | null
           business_name?: string
@@ -39,6 +42,7 @@ export type Database = {
           id?: string
           logo_url?: string | null
           payment_instructions?: string | null
+          payment_upi?: string | null
           seal_url?: string | null
           signature_url?: string | null
           thank_you_note?: string | null
@@ -46,6 +50,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          bank_details?: string | null
           business_address?: string | null
           business_email?: string | null
           business_name?: string
@@ -54,9 +59,46 @@ export type Database = {
           id?: string
           logo_url?: string | null
           payment_instructions?: string | null
+          payment_upi?: string | null
           seal_url?: string | null
           signature_url?: string | null
           thank_you_note?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      customer_field_definitions: {
+        Row: {
+          created_at: string
+          display_order: number
+          field_label: string
+          field_name: string
+          field_type: string
+          id: string
+          is_required: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          display_order?: number
+          field_label: string
+          field_name: string
+          field_type?: string
+          id?: string
+          is_required?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          display_order?: number
+          field_label?: string
+          field_name?: string
+          field_type?: string
+          id?: string
+          is_required?: boolean
           updated_at?: string
           user_id?: string
         }
@@ -66,6 +108,7 @@ export type Database = {
         Row: {
           address: string | null
           created_at: string
+          custom_fields: Json | null
           email: string | null
           id: string
           name: string
@@ -76,6 +119,7 @@ export type Database = {
         Insert: {
           address?: string | null
           created_at?: string
+          custom_fields?: Json | null
           email?: string | null
           id?: string
           name: string
@@ -86,6 +130,7 @@ export type Database = {
         Update: {
           address?: string | null
           created_at?: string
+          custom_fields?: Json | null
           email?: string | null
           id?: string
           name?: string
