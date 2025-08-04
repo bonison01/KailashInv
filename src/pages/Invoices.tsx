@@ -9,13 +9,15 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
-import { ArrowLeft, Plus, Save, Download, Upload, Package } from "lucide-react";
+import { ArrowLeft, Plus, Save, Download, Upload, Package, Settings } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import InvoiceItem from "@/components/InvoiceItem";
 import CustomerSelector from "@/components/CustomerSelector";
 import InvoicePreview from "@/components/InvoicePreview";
 import BulkUploadDialog from "@/components/BulkUploadDialog";
 import ProductSelector from "@/components/ProductSelector";
 import DynamicInvoiceFields from "@/components/DynamicInvoiceFields";
+import InvoiceItemFieldManager, { InvoiceItemField } from "@/components/InvoiceItemFieldManager";
 import Navbar from "@/components/Navbar";
 import { InventoryProduct } from "@/pages/Inventory";
 
@@ -92,6 +94,8 @@ const Invoices = () => {
   const [showBulkUpload, setShowBulkUpload] = useState(false);
   const [showProductSelector, setShowProductSelector] = useState(false);
   const [customInvoiceFields, setCustomInvoiceFields] = useState<InvoiceField[]>([]);
+  const [invoiceItemFields, setInvoiceItemFields] = useState<InvoiceItemField[]>([]);
+  const [showItemFieldSettings, setShowItemFieldSettings] = useState(false);
 
   useEffect(() => {
     calculateTotals();
@@ -442,6 +446,14 @@ const Invoices = () => {
                 <div className="flex justify-between items-center">
                   <CardTitle>Invoice Items</CardTitle>
                   <div className="flex gap-2">
+                    <Button 
+                      onClick={() => setShowItemFieldSettings(!showItemFieldSettings)} 
+                      size="sm" 
+                      variant="outline"
+                    >
+                      <Settings className="w-4 h-4 mr-2" />
+                      Item Fields
+                    </Button>
                     <Button onClick={() => setShowProductSelector(true)} size="sm" variant="outline">
                       <Package className="w-4 h-4 mr-2" />
                       From Inventory
@@ -458,6 +470,11 @@ const Invoices = () => {
                 </div>
               </CardHeader>
               <CardContent>
+                <Collapsible open={showItemFieldSettings} onOpenChange={setShowItemFieldSettings}>
+                  <CollapsibleContent className="mb-4">
+                    <InvoiceItemFieldManager onFieldsChange={setInvoiceItemFields} />
+                  </CollapsibleContent>
+                </Collapsible>
                 {invoice.items.length === 0 ? (
                   <div className="text-center py-8 text-gray-500">
                     No items added yet. Click "Add Item" or "Bulk Upload" to get started.
