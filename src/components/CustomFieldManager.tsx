@@ -25,6 +25,7 @@ interface CustomFieldManagerProps {
 const CustomFieldManager = ({ onFieldsChange }: CustomFieldManagerProps) => {
   const { user } = useAuth();
   const [fields, setFields] = useState<CustomField[]>([]);
+  const [editingField, setEditingField] = useState<CustomField | null>(null);
   const [newField, setNewField] = useState({
     field_name: "",
     field_type: "text",
@@ -59,20 +60,22 @@ const CustomFieldManager = ({ onFieldsChange }: CustomFieldManagerProps) => {
   };
 
   const addField = async () => {
-    if (!user || !newField.field_name || !newField.field_label) {
+    if (!user || !newField.field_label) {
       toast({
         title: "Error",
-        description: "Field name and label are required",
+        description: "Field label is required",
         variant: "destructive",
       });
       return;
     }
 
+    const fieldName = newField.field_name || newField.field_label.toLowerCase().replace(/\s+/g, '_');
+
     const { error } = await supabase
       .from('customer_field_definitions')
       .insert({
         user_id: user.id,
-        field_name: newField.field_name.toLowerCase().replace(/\s+/g, '_'),
+        field_name: fieldName,
         field_type: newField.field_type,
         field_label: newField.field_label,
         is_required: newField.is_required,
@@ -121,6 +124,70 @@ const CustomFieldManager = ({ onFieldsChange }: CustomFieldManagerProps) => {
     }
   };
 
+  const editField = (field: CustomField) => {
+    setEditingField(field);
+    setNewField({
+      field_name: field.field_name,
+      field_type: field.field_type,
+      field_label: field.field_label,
+      is_required: field.is_required
+    });
+  };
+
+  const updateField = async () => {
+    if (!editingField || !newField.field_label) {
+      toast({
+        title: "Error",
+        description: "Field label is required",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const fieldName = newField.field_name || newField.field_label.toLowerCase().replace(/\s+/g, '_');
+
+    const { error } = await supabase
+      .from('customer_field_definitions')
+      .update({
+        field_name: fieldName,
+        field_type: newField.field_type,
+        field_label: newField.field_label,
+        is_required: newField.is_required
+      })
+      .eq('id', editingField.id);
+
+    if (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update custom field",
+        variant: "destructive",
+      });
+    } else {
+      setEditingField(null);
+      setNewField({
+        field_name: "",
+        field_type: "text",
+        field_label: "",
+        is_required: false
+      });
+      loadFields();
+      toast({
+        title: "Success",
+        description: "Custom field updated successfully",
+      });
+    }
+  };
+
+  const cancelEdit = () => {
+    setEditingField(null);
+    setNewField({
+      field_name: "",
+      field_type: "text",
+      field_label: "",
+      is_required: false
+    });
+  };
+
   return (
     <Card>
       <CardHeader>
@@ -140,6 +207,14 @@ const CustomFieldManager = ({ onFieldsChange }: CustomFieldManagerProps) => {
             <Button
               size="sm"
               variant="outline"
+              onClick={() => editField(field)}
+              className="mr-2"
+            >
+              Edit
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
               onClick={() => removeField(field.id)}
               className="text-red-600 hover:text-red-700"
             >
@@ -148,8 +223,9 @@ const CustomFieldManager = ({ onFieldsChange }: CustomFieldManagerProps) => {
           </div>
         ))}
 
-        {/* Add new field */}
+        {/* Add/Edit field */}
         <div className="border-t pt-4 space-y-3">
+          <h4 className="font-medium">{editingField ? 'Edit Field' : 'Add New Field'}</h4>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label htmlFor="fieldLabel">Field Label</Label>
@@ -197,10 +273,23 @@ const CustomFieldManager = ({ onFieldsChange }: CustomFieldManagerProps) => {
             />
             <Label htmlFor="required">Required field</Label>
           </div>
-          <Button onClick={addField} size="sm" variant="outline">
-            <Plus className="w-4 h-4 mr-2" />
-            Add Field
-          </Button>
+          <div className="flex gap-2">
+            {editingField ? (
+              <>
+                <Button onClick={updateField} size="sm" variant="outline">
+                  Update Field
+                </Button>
+                <Button onClick={cancelEdit} size="sm" variant="ghost">
+                  Cancel
+                </Button>
+              </>
+            ) : (
+              <Button onClick={addField} size="sm" variant="outline">
+                <Plus className="w-4 h-4 mr-2" />
+                Add Field
+              </Button>
+            )}
+          </div>
         </div>
       </CardContent>
     </Card>
