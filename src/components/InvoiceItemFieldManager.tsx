@@ -64,34 +64,13 @@ const InvoiceItemFieldManager = ({ onFieldsChange }: InvoiceItemFieldManagerProp
   }, [activeFields, fields]);
 
   const loadFields = async () => {
-    if (!user) return;
-
-    try {
-      const { data, error } = await supabase
-        .from('invoice_item_field_definitions')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('display_order');
-
-      if (error) throw error;
-
-      const customFields = data?.map(field => ({
-        id: field.id,
-        name: field.field_name,
-        label: field.field_label,
-        type: field.field_type as 'text' | 'number' | 'date',
-        required: field.is_required,
-        display_order: field.display_order
-      })) || [];
-
-      setFields(customFields);
-    } catch (error) {
-      console.error('Error loading fields:', error);
-    }
+    // TODO: Load from database once migration is approved
+    // For now, using local state only
+    return;
   };
 
-  const addField = async () => {
-    if (!user || !newField.label) {
+  const addField = () => {
+    if (!newField.label) {
       toast({
         title: "Error",
         description: "Field label is required",
@@ -103,61 +82,37 @@ const InvoiceItemFieldManager = ({ onFieldsChange }: InvoiceItemFieldManagerProp
     const fieldName = newField.name || newField.label.toLowerCase().replace(/\s+/g, '_');
     const maxOrder = Math.max(...fields.map(f => f.display_order), ...defaultFields.map(f => f.display_order), 0);
 
-    try {
-      const { error } = await supabase
-        .from('invoice_item_field_definitions')
-        .insert({
-          user_id: user.id,
-          field_name: fieldName,
-          field_type: newField.type,
-          field_label: newField.label,
-          is_required: newField.required,
-          display_order: maxOrder + 1
-        });
+    // For now, add to local state until database migration is approved
+    const newCustomField: InvoiceItemField = {
+      id: `custom_${Date.now()}`,
+      name: fieldName,
+      label: newField.label,
+      type: newField.type,
+      required: newField.required,
+      display_order: maxOrder + 1
+    };
 
-      if (error) throw error;
-
-      setNewField({
-        name: "",
-        label: "",
-        type: "text",
-        required: false
-      });
-      loadFields();
-      toast({
-        title: "Success",
-        description: "Custom field added successfully",
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to add custom field",
-        variant: "destructive",
-      });
-    }
+    setFields(prev => [...prev, newCustomField]);
+    setNewField({
+      name: "",
+      label: "",
+      type: "text",
+      required: false
+    });
+    
+    toast({
+      title: "Success",
+      description: "Custom field added successfully",
+    });
   };
 
-  const removeField = async (fieldId: string) => {
-    try {
-      const { error } = await supabase
-        .from('invoice_item_field_definitions')
-        .delete()
-        .eq('id', fieldId);
-
-      if (error) throw error;
-
-      loadFields();
-      toast({
-        title: "Success",
-        description: "Custom field removed successfully",
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to remove custom field",
-        variant: "destructive",
-      });
-    }
+  const removeField = (fieldId: string) => {
+    // For now, remove from local state until database migration is approved
+    setFields(prev => prev.filter(field => field.id !== fieldId));
+    toast({
+      title: "Success",
+      description: "Custom field removed successfully",
+    });
   };
 
   const toggleOptionalField = (fieldId: string) => {
